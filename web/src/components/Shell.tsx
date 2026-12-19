@@ -69,13 +69,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {DEMO && <DemoBar />}
-        <div className="flex h-[53px] shrink-0 items-center justify-between gap-2 border-b border-line bg-surface px-4 md:hidden">
-          <span className="flex items-center gap-2.5 text-lg font-semibold tracking-[-0.02em]">
-            <AppMark />
-            Mentat
-          </span>
-          <AskButton compact />
-        </div>
+        {/* On a phone the mark, search and Ask share one row (ScopeBar), as in Irulan; no separate name bar. */}
         <ScopeBar />
         {children}
       </main>

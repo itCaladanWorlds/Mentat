@@ -89,7 +89,7 @@ export function Search() {
         const h = hits[sel >= 0 ? sel : 0];
         if (h) pick(h);
       }}
-      className="group relative w-full md:w-auto md:flex-[0_1_480px]"
+      className="group relative w-full min-w-0 flex-1 md:w-auto md:flex-[0_1_480px]"
     >
       <svg
         aria-hidden
