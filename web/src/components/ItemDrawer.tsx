@@ -15,6 +15,7 @@ import {
 import { DoneCheck, ProgressBar, QuickAdd, Chip } from './controls.tsx';
 import { useAsk } from './AskMentat.tsx';
 import { brainLocked, brainRef } from '../lib/brainLink.ts';
+import { planPageUrl } from '../lib/planLink.ts';
 import { KindMark, Person, StatusGlyph, shortDay } from './bits.tsx';
 
 const STATUS_WORD: Record<Status, string> = {
@@ -69,6 +70,7 @@ function Body({ item, ws }: { item: ItemRow; ws: Workspace }) {
   const closed = isClosed(item);
   const fromBrain = brainRef(item);
   const locked = brainLocked(item);
+  const planUrl = planPageUrl(item);
   const titleRef = useRef<HTMLTextAreaElement>(null);
   const [title, setTitle] = useState(item.title);
   const [desc, setDesc] = useState(item.description ?? '');
@@ -108,6 +110,17 @@ function Body({ item, ws }: { item: ItemRow; ws: Workspace }) {
                 : 'From the brain. Changing its title, status, owner or date here changes it in the brain too, on every record it is written on.'}
             </span>
           </p>
+        )}
+
+        {planUrl && (
+          <a
+            href={planUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex w-fit items-center gap-1.5 rounded-md border border-line px-2.5 py-1.5 text-xs text-ink2 hover:bg-tint hover:text-ink"
+          >
+            Plan page in Irulan <span aria-hidden>↗</span>
+          </a>
         )}
 
         {crumbs.length > 0 && (
