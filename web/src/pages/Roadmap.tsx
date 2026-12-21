@@ -2,7 +2,7 @@
    Drag an objective's flag to move its target, or drag a task to start it later: while you drag, the schedule is
    recomputed and the old positions stay as faint ghosts, with a panel saying what moved and what went late.
    Nothing is saved until you confirm. */
-import { useMemo, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { buildInput, type ItemRow, type Output } from '@mentat/shared';
 import { diff as diffOf, schedule } from '@mentat/engine';
 import { todayISO, useSchedule, useWorkspace, type Workspace } from '../lib/data.ts';
@@ -17,7 +17,11 @@ import { AREAS, areaOf, planIdOf } from '../lib/area.ts';
 const MS = 86_400_000;
 const num = (d: string) => Math.round(Date.parse(d + 'T00:00:00Z') / MS);
 const day = (n: number) => new Date(n * MS).toISOString().slice(0, 10);
-const ZOOM = { weeks: 28, months: 8 } as const;
+/** Pixels per day: the slider's range. Below WEEK_LABELS only months are named; above DAY_LABELS every day is. */
+const ZOOM_MIN = 4;
+const ZOOM_MAX = 80;
+const WEEK_LABELS = 10;
+const DAY_LABELS = 34;
 const ROW = 40;
 
 type Drag = { kind: 'target' | 'bar'; id: string; x0: number; from: number; delta: number };
@@ -27,6 +31,38 @@ interface Row {
   item: ItemRow;
   depth: number;
   objective?: boolean;
+}
+
+/** Orders tasks so a task sits right under the work it waits for: chains stay together, and the arrows short.
+    Tasks with nothing to wait for come in rank order; each is followed by what waits for it, once all its
+    waits in this list are placed. */
+export function chainOrder<T extends Pick<ItemRow, 'id' | 'rank'>>(
+  items: readonly T[],
+  deps: readonly { from_id: string; to_id: string }[],
+): T[] {
+  const ids = new Set(items.map((i) => i.id));
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const before = new Map<string, string[]>();
+  const after = new Map<string, string[]>();
+  for (const d of deps) {
+    if (!ids.has(d.from_id) || !ids.has(d.to_id)) continue;
+    before.set(d.to_id, [...(before.get(d.to_id) ?? []), d.from_id]);
+    after.set(d.from_id, [...(after.get(d.from_id) ?? []), d.to_id]);
+  }
+  const byRank = (a: string, b: string) => byId.get(a)!.rank.localeCompare(byId.get(b)!.rank);
+  const placed = new Set<string>();
+  const out: T[] = [];
+  const place = (id: string) => {
+    if (placed.has(id)) return;
+    placed.add(id);
+    out.push(byId.get(id)!);
+    for (const next of [...(after.get(id) ?? [])].sort(byRank))
+      if ((before.get(next) ?? []).every((p) => placed.has(p))) place(next);
+  };
+  const order = [...ids].sort(byRank);
+  for (const id of order) if (!(before.get(id) ?? []).length) place(id);
+  for (const id of order) place(id); // anything left (a circle) keeps its rank order
+  return out;
 }
 
 function rowsOf(ws: Workspace, collapsed: Set<string>, showDone: boolean): Row[] {
@@ -41,9 +77,16 @@ function rowsOf(ws: Workspace, collapsed: Set<string>, showDone: boolean): Row[]
   for (const o of objectives) {
     out.push({ item: o, depth: 0, objective: true });
     if (collapsed.has(o.id)) continue;
-    for (const l of leaves.filter((l) => objectiveOf(ws, l)?.id === o.id)) out.push({ item: l, depth: 1 });
+    for (const l of chainOrder(
+      leaves.filter((l) => objectiveOf(ws, l)?.id === o.id),
+      ws.deps,
+    ))
+      out.push({ item: l, depth: 1 });
   }
-  const loose = leaves.filter((l) => !objectiveOf(ws, l));
+  const loose = chainOrder(
+    leaves.filter((l) => !objectiveOf(ws, l)),
+    ws.deps,
+  );
   if (loose.length) out.push(...loose.map((item) => ({ item, depth: 0 })));
   return out;
 }
@@ -52,14 +95,29 @@ export function Roadmap() {
   const { data: ws } = useWorkspace();
   const base = useSchedule(ws);
   const [hover, setHover] = useState<string | null>(null);
-  const [zoom, setZoom] = useState<keyof typeof ZOOM>('weeks');
+  const [zoom, setZoom] = useState<number>(() => {
+    try {
+      const z = Number(localStorage.getItem('mentat-roadmap-zoom'));
+      return z >= ZOOM_MIN && z <= ZOOM_MAX ? z : 28;
+    } catch {
+      return 28;
+    }
+  });
+  const zoomTo = (z: number) => {
+    setZoom(z);
+    try {
+      localStorage.setItem('mentat-roadmap-zoom', String(z));
+    } catch {
+      /* private window */
+    }
+  };
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [showDone, setShowDone] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const { update } = useActions();
   const open = useOpenItem((s) => s.open);
-  const px = ZOOM[zoom];
+  const px = zoom;
   const today = num(todayISO());
 
   // The change being previewed: during a drag, or after release until confirmed.
@@ -96,6 +154,12 @@ export function Roadmap() {
     }
     return { start: Math.max(s, today - 60) - 3, end: Math.min(e, today + 400) + 21 };
   }, [shown, ws, rows, today]);
+  // Keep today in view when the zoom changes, a little in from the left edge.
+  const scroller = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollLeft = Math.max(0, (today - range.start) * zoom - 3 * zoom - 40);
+  }, [zoom, range.start, today]);
   const width = (range.end - range.start + 1) * px;
   const xOf = (d: string | number) => ((typeof d === 'string' ? num(d) : d) - range.start) * px;
 
@@ -136,6 +200,7 @@ export function Roadmap() {
   // Month labels and week lines.
   const months: { x: number; label: string }[] = [];
   const weeks: number[] = [];
+  const days: number[] = [];
   for (let n = range.start; n <= range.end; n++) {
     const d = new Date(n * MS);
     if (d.getUTCDate() === 1 || n === range.start)
@@ -148,6 +213,7 @@ export function Roadmap() {
         }),
       });
     if (d.getUTCDay() === 1) weeks.push(xOf(n));
+    days.push(xOf(n));
   }
   const changedItem = change ? ws.items.find((i) => i.id === change.id) : undefined;
   // What each open item still waits for: the unfinished items it depends on.
@@ -180,23 +246,23 @@ export function Roadmap() {
             />
             Done
           </label>
-          <div
-            role="radiogroup"
-            aria-label="Zoom"
-            className="flex rounded-md border border-line-strong p-0.5"
-          >
-            {(['weeks', 'months'] as const).map((z) => (
-              <button
-                key={z}
-                role="radio"
-                aria-checked={zoom === z}
-                onClick={() => setZoom(z)}
-                className={`h-7 rounded-sm px-3 text-sm ${zoom === z ? 'bg-accent-soft font-medium text-ink' : 'text-muted hover:text-ink'}`}
-              >
-                {z === 'weeks' ? 'Weeks' : 'Months'}
-              </button>
-            ))}
-          </div>
+          <label className="flex items-center gap-2 text-sm text-muted">
+            <span aria-hidden>−</span>
+            <input
+              type="range"
+              aria-label="Zoom"
+              min={ZOOM_MIN}
+              max={ZOOM_MAX}
+              step={1}
+              value={zoom}
+              onChange={(e) => zoomTo(Number(e.target.value))}
+              className="w-36 accent-[var(--accent)]"
+            />
+            <span aria-hidden>+</span>
+            <span className="w-14 text-xs">
+              {px >= DAY_LABELS ? 'Days' : px >= WEEK_LABELS ? 'Weeks' : 'Months'}
+            </span>
+          </label>
           <span className="hidden md:block">
             <AskButton compact />
           </span>
@@ -262,7 +328,7 @@ export function Roadmap() {
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-auto" onPointerMove={moveDrag}>
+      <div ref={scroller} className="min-h-0 flex-1 overflow-auto" onPointerMove={moveDrag}>
         <div className="relative flex" style={{ minWidth: width + 380 }}>
           {/* Row labels */}
           <div className="sticky left-0 z-20 w-[220px] shrink-0 border-r border-line bg-surface md:w-[380px]">
@@ -356,7 +422,18 @@ export function Roadmap() {
                   {m.label}
                 </span>
               ))}
-              {zoom === 'weeks' &&
+              {px >= DAY_LABELS &&
+                days.map((x) => (
+                  <span
+                    key={x}
+                    className="absolute bottom-1 text-center text-[11px] text-ink2"
+                    style={{ left: x, width: px }}
+                  >
+                    {new Date((range.start + x / px) * MS).getUTCDate()}
+                  </span>
+                ))}
+              {px >= WEEK_LABELS &&
+                px < DAY_LABELS &&
                 weeks.map((x) => (
                   <span key={x} className="absolute bottom-1 pl-1 text-[11px] text-ink2" style={{ left: x }}>
                     {new Date((range.start + x / px) * MS).getUTCDate()}{' '}
@@ -368,6 +445,14 @@ export function Roadmap() {
                 ))}
             </div>
             <div className="pointer-events-none absolute inset-x-0 top-12 bottom-0">
+              {px >= DAY_LABELS &&
+                days.map((x) => (
+                  <div
+                    key={'d' + x}
+                    className="absolute inset-y-0 border-l border-[color-mix(in_srgb,var(--line)_50%,transparent)]"
+                    style={{ left: x }}
+                  />
+                ))}
               {weeks.map((x) => (
                 <div key={x} className="absolute inset-y-0 border-l border-line" style={{ left: x }} />
               ))}

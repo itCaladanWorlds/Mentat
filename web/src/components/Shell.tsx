@@ -52,10 +52,7 @@ export function Shell({ children }: { children: ReactNode }) {
       >
         <div className="mb-3 flex h-9 items-center gap-2.5 px-1.5">
           <AppMark />
-          <span className="text-lg font-semibold tracking-[-0.02em]">Mentat</span>
-        </div>
-        <div className="mb-2">
-          <AskButton />
+          <span className="text-[16px] font-semibold tracking-[-0.02em]">Mentat</span>
         </div>
         {NAV.map((n) => (
           <Link key={n.to} to={n.to} className={linkClass} activeOptions={{ exact: n.to === '/' }}>
@@ -63,6 +60,9 @@ export function Shell({ children }: { children: ReactNode }) {
             {n.label}
           </Link>
         ))}
+        <div className="mt-3">
+          <AskButton />
+        </div>
         <div className="mt-auto border-t border-line pt-3">
           <Who />
         </div>
