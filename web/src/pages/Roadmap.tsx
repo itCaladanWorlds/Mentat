@@ -552,14 +552,21 @@ export function Roadmap() {
               <defs>
                 <marker
                   id="rm-arrow"
-                  viewBox="0 0 8 8"
-                  refX="7"
-                  refY="4"
-                  markerWidth="7"
-                  markerHeight="7"
+                  viewBox="0 0 10 10"
+                  refX="8"
+                  refY="5"
+                  markerWidth="6"
+                  markerHeight="6"
                   orient="auto"
                 >
-                  <path d="M0 0 8 4 0 8z" fill="context-stroke" />
+                  <path
+                    d="M1.5 1.5 8 5 1.5 8.5"
+                    fill="none"
+                    stroke="context-stroke"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
                 </marker>
               </defs>
               {ws.deps.map((d) => {
@@ -574,22 +581,27 @@ export function Roadmap() {
                 const x2 = xOf(ts.start);
                 const y1 = fi * ROW + ROW / 2;
                 const y2 = ti * ROW + ROW / 2;
-                const mid = Math.max(x1 + 8, Math.min(x2 - 8, x1 + 14));
+                // A soft S-curve from the end of one bar to the start of the next; a loop back when the next starts earlier.
+                const dx = Math.max(24, Math.abs(x2 - x1) / 2);
                 const path =
-                  x2 - 16 >= x1
-                    ? `M${x1} ${y1} H${mid} V${y2} H${x2 - 1}`
-                    : `M${x1} ${y1} h8 V${(y1 + y2) / 2} H${x2 - 10} V${y2} H${x2 - 1}`;
+                  x2 - x1 >= 12
+                    ? `M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2 - 2} ${y2}`
+                    : `M${x1} ${y1} C${x1 + 28} ${y1}, ${x1 + 28} ${(y1 + y2) / 2}, ${(x1 + x2) / 2} ${(y1 + y2) / 2} S${x2 - 28} ${y2}, ${x2 - 2} ${y2}`;
                 const lit = hover === d.from_id || hover === d.to_id;
                 if (!lit) return null;
+                const colour = open_ ? 'var(--accent)' : 'var(--muted)';
                 return (
-                  <path
-                    key={d.from_id + d.to_id}
-                    d={path}
-                    fill="none"
-                    stroke={open_ ? 'var(--accent)' : 'var(--muted)'}
-                    strokeWidth={2}
-                    markerEnd="url(#rm-arrow)"
-                  />
+                  <g key={d.from_id + d.to_id} opacity={0.9}>
+                    <path
+                      d={path}
+                      fill="none"
+                      stroke={colour}
+                      strokeWidth={1.5}
+                      strokeLinecap="round"
+                      markerEnd="url(#rm-arrow)"
+                    />
+                    <circle cx={x1} cy={y1} r={2.5} fill={colour} />
+                  </g>
                 );
               })}
             </svg>
