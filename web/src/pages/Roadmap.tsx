@@ -31,6 +31,18 @@ interface Row {
   item: ItemRow;
   depth: number;
   objective?: boolean;
+  /** A milestone shown as a section (a step, N1, M0): it folds like an objective. */
+  section?: boolean;
+  /** A heading with no item of its own, such as "Company: everything else". */
+  heading?: string;
+}
+
+/** Build first, in the plan's horizons (Now, Next, Later), then the company's own objectives. */
+function objectiveOrder(o: ItemRow): number {
+  const t = o.title.toLowerCase();
+  if (o.fields?.stream === 'build' || /^(now|next|later)\b/.test(t))
+    return t.startsWith('now') ? 0 : t.startsWith('next') ? 1 : t.startsWith('later') ? 2 : 3;
+  return 4;
 }
 
 /** Orders tasks so a task sits right under the work it waits for: chains stay together, and the arrows short.
@@ -67,18 +79,43 @@ export function chainOrder<T extends Pick<ItemRow, 'id' | 'rank'>>(
 
 function rowsOf(ws: Workspace, collapsed: Set<string>, showDone: boolean): Row[] {
   const hasKids = new Set(ws.items.map((i) => i.parent_id).filter(Boolean));
+  const byId = new Map(ws.items.map((i) => [i.id, i]));
+  const visible = (i: ItemRow) => showDone || !isClosed(i);
   const objectives = ws.items
-    .filter((i) => i.kind === 'objective' && (showDone || !isClosed(i)))
-    .sort((a, b) => (a.due_on ?? '9999').localeCompare(b.due_on ?? '9999') || a.rank.localeCompare(b.rank));
-  const leaves = ws.items.filter(
-    (i) => i.kind !== 'objective' && !hasKids.has(i.id) && (showDone || !isClosed(i)),
-  );
+    .filter((i) => i.kind === 'objective' && visible(i))
+    .sort(
+      (a, b) =>
+        objectiveOrder(a) - objectiveOrder(b) ||
+        (a.due_on ?? '9999').localeCompare(b.due_on ?? '9999') ||
+        a.rank.localeCompare(b.rank),
+    );
+  const leaves = ws.items.filter((i) => i.kind !== 'objective' && !hasKids.has(i.id) && visible(i));
+  // The nearest milestone above a task that sits directly under an objective: its section.
+  const sectionOf = (i: ItemRow): ItemRow | undefined => {
+    let p = i.parent_id ? byId.get(i.parent_id) : undefined;
+    while (p && p.kind !== 'objective') {
+      if (p.kind === 'milestone' && p.parent_id && byId.get(p.parent_id)?.kind === 'objective') return p;
+      p = p.parent_id ? byId.get(p.parent_id) : undefined;
+    }
+    return undefined;
+  };
   const out: Row[] = [];
   for (const o of objectives) {
     out.push({ item: o, depth: 0, objective: true });
     if (collapsed.has(o.id)) continue;
+    const mine = leaves.filter((l) => objectiveOf(ws, l)?.id === o.id);
+    const sections = ws.items
+      .filter((m) => m.kind === 'milestone' && m.parent_id === o.id && visible(m))
+      .sort((a, b) => a.rank.localeCompare(b.rank));
+    for (const m of sections) {
+      const inside = mine.filter((l) => sectionOf(l)?.id === m.id);
+      if (!inside.length && !hasKids.has(m.id)) continue; // a lone milestone with no work is a leaf, shown below
+      out.push({ item: m, depth: 1, section: true });
+      if (collapsed.has(m.id)) continue;
+      for (const l of chainOrder(inside, ws.deps)) out.push({ item: l, depth: 2 });
+    }
     for (const l of chainOrder(
-      leaves.filter((l) => objectiveOf(ws, l)?.id === o.id),
+      mine.filter((l) => !sectionOf(l)),
       ws.deps,
     ))
       out.push({ item: l, depth: 1 });
@@ -87,7 +124,11 @@ function rowsOf(ws: Workspace, collapsed: Set<string>, showDone: boolean): Row[]
     leaves.filter((l) => !objectiveOf(ws, l)),
     ws.deps,
   );
-  if (loose.length) out.push(...loose.map((item) => ({ item, depth: 0 })));
+  if (loose.length) {
+    const head = { id: '__company', title: 'Company: everything not under an objective yet' } as ItemRow;
+    out.push({ item: head, depth: 0, heading: head.title });
+    if (!collapsed.has(head.id)) out.push(...loose.map((item) => ({ item, depth: 1 })));
+  }
   return out;
 }
 
@@ -338,10 +379,10 @@ export function Roadmap() {
                 key={r.item.id}
                 onPointerEnter={() => setHover(r.item.id)}
                 onPointerLeave={() => setHover(null)}
-                className={`flex items-center gap-1.5 border-b border-line px-2 text-sm ${r.objective ? 'bg-raised font-semibold' : ''} ${hover === r.item.id ? 'bg-tint' : ''}`}
+                className={`flex items-center gap-1.5 border-b border-line px-2 text-sm ${r.objective || r.heading ? 'bg-raised font-semibold' : r.section ? 'bg-[color-mix(in_srgb,var(--raised)_45%,transparent)] font-semibold' : ''} ${hover === r.item.id ? 'bg-tint' : ''}`}
                 style={{ height: ROW, paddingLeft: 8 + r.depth * 14 }}
               >
-                {r.objective && (
+                {(r.objective || r.section || r.heading) && (
                   <button
                     onClick={() =>
                       setCollapsed((c) => {
@@ -380,7 +421,7 @@ export function Roadmap() {
                     style={{ background: streamColour(ws, r.item) }}
                   />
                 )}
-                {!r.objective && (
+                {!r.objective && !r.section && !r.heading && (
                   <span
                     aria-hidden
                     className="h-5 w-1 shrink-0 rounded-full"
@@ -389,11 +430,11 @@ export function Roadmap() {
                   />
                 )}
                 <button
-                  onClick={() => open(r.item.id)}
-                  className={`flex min-w-0 flex-1 items-center gap-1.5 text-left hover:underline ${isClosed(r.item) ? 'text-muted line-through' : ''}`}
+                  onClick={() => !r.heading && open(r.item.id)}
+                  className={`flex min-w-0 flex-1 items-center gap-1.5 text-left ${r.heading ? '' : 'hover:underline'} ${isClosed(r.item) ? 'text-muted line-through' : ''}`}
                   title={r.item.title}
                 >
-                  {planIdOf(r.item) && !r.objective && (
+                  {planIdOf(r.item) && !r.objective && !r.section && (
                     <span className="shrink-0 font-mono text-[11px] font-semibold text-muted">
                       {planIdOf(r.item)}
                     </span>
@@ -404,8 +445,12 @@ export function Roadmap() {
                       : r.item.title}
                   </span>
                 </button>
-                {!r.objective && <StatusMark item={r.item} blockedBy={blockers.get(r.item.id)} />}
-                {!r.objective && <Person member={ws.members.find((m) => m.id === r.item.assignee_id)} />}
+                {!r.objective && !r.section && !r.heading && (
+                  <StatusMark item={r.item} blockedBy={blockers.get(r.item.id)} />
+                )}
+                {!r.objective && !r.section && !r.heading && (
+                  <Person member={ws.members.find((m) => m.id === r.item.assignee_id)} />
+                )}
               </div>
             ))}
           </div>
