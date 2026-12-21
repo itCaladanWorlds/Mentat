@@ -107,7 +107,7 @@ export function Search() {
         ref={input}
         type="search"
         value={q}
-        placeholder="Search every task"
+        placeholder="Search"
         aria-label="Search"
         onChange={(e) => {
           setQ(e.target.value);

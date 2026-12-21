@@ -17,7 +17,7 @@ import { AREAS, areaOf, planIdOf } from '../lib/area.ts';
 const MS = 86_400_000;
 const num = (d: string) => Math.round(Date.parse(d + 'T00:00:00Z') / MS);
 const day = (n: number) => new Date(n * MS).toISOString().slice(0, 10);
-const ZOOM = { weeks: 22, months: 6 } as const;
+const ZOOM = { weeks: 28, months: 8 } as const;
 const ROW = 40;
 
 type Drag = { kind: 'target' | 'bar'; id: string; x0: number; from: number; delta: number };
@@ -167,7 +167,8 @@ export function Roadmap() {
           Roadmap
         </h1>
         <p className="hidden text-sm text-muted lg:block">
-          Drag a flag to move a target, or a bar to start later. Nothing changes until you confirm.
+          Point at a task to see what it waits for and what waits for it. Drag a flag to move a target, or a
+          bar to start later; nothing changes until you confirm.
         </p>
         <div className="ml-auto flex items-center gap-2">
           <label className="flex items-center gap-1.5 text-sm text-muted">
@@ -265,7 +266,7 @@ export function Roadmap() {
         <div className="relative flex" style={{ minWidth: width + 380 }}>
           {/* Row labels */}
           <div className="sticky left-0 z-20 w-[220px] shrink-0 border-r border-line bg-surface md:w-[380px]">
-            <div className="sticky top-0 z-10 h-10 border-b border-line bg-surface" />
+            <div className="sticky top-0 z-10 h-12 border-b border-line bg-surface" />
             {rows.map((r) => (
               <div
                 key={r.item.id}
@@ -345,11 +346,11 @@ export function Roadmap() {
 
           {/* Timeline */}
           <div className="relative" style={{ width }}>
-            <div className="sticky top-0 z-10 h-10 border-b border-line bg-surface">
+            <div className="sticky top-0 z-10 h-12 border-b border-line bg-surface">
               {months.map((m) => (
                 <span
                   key={m.x}
-                  className="absolute top-2 border-l border-line-strong pl-1.5 text-xs font-medium text-ink2"
+                  className="absolute top-1.5 border-l border-line-strong pl-1.5 text-[13px] font-semibold text-ink"
                   style={{ left: m.x }}
                 >
                   {m.label}
@@ -357,16 +358,16 @@ export function Roadmap() {
               ))}
               {zoom === 'weeks' &&
                 weeks.map((x) => (
-                  <span
-                    key={x}
-                    className="absolute bottom-0.5 pl-1 text-[10px] text-muted"
-                    style={{ left: x }}
-                  >
-                    {new Date((range.start + x / px) * MS).getUTCDate()}
+                  <span key={x} className="absolute bottom-1 pl-1 text-[11px] text-ink2" style={{ left: x }}>
+                    {new Date((range.start + x / px) * MS).getUTCDate()}{' '}
+                    {new Date((range.start + x / px) * MS).toLocaleString('en-GB', {
+                      month: 'short',
+                      timeZone: 'UTC',
+                    })}
                   </span>
                 ))}
             </div>
-            <div className="pointer-events-none absolute inset-x-0 top-10 bottom-0">
+            <div className="pointer-events-none absolute inset-x-0 top-12 bottom-0">
               {weeks.map((x) => (
                 <div key={x} className="absolute inset-y-0 border-l border-line" style={{ left: x }} />
               ))}
@@ -378,9 +379,9 @@ export function Roadmap() {
             </div>
 
             {/* Dependencies: an arrow from the end of each task to the start of the task that waits for it.
-                Hover a row to bring its own arrows forward. */}
+                Shown only for the row under the pointer, so the chart stays readable. */}
             <svg
-              className="pointer-events-none absolute top-10 left-0 z-[5] overflow-visible"
+              className="pointer-events-none absolute top-12 left-0 z-[5] overflow-visible"
               width={width}
               height={rows.length * ROW}
               aria-hidden
@@ -416,14 +417,14 @@ export function Roadmap() {
                     ? `M${x1} ${y1} H${mid} V${y2} H${x2 - 1}`
                     : `M${x1} ${y1} h8 V${(y1 + y2) / 2} H${x2 - 10} V${y2} H${x2 - 1}`;
                 const lit = hover === d.from_id || hover === d.to_id;
+                if (!lit) return null;
                 return (
                   <path
                     key={d.from_id + d.to_id}
                     d={path}
                     fill="none"
-                    stroke={lit ? 'var(--accent)' : open_ ? 'var(--ink2)' : 'var(--line-strong)'}
-                    strokeWidth={lit ? 2 : 1.25}
-                    strokeOpacity={hover && !lit ? 0.25 : lit ? 1 : 0.7}
+                    stroke={open_ ? 'var(--accent)' : 'var(--muted)'}
+                    strokeWidth={2}
                     markerEnd="url(#rm-arrow)"
                   />
                 );
