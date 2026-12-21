@@ -19,7 +19,9 @@ const num = (d: string) => Math.round(Date.parse(d + 'T00:00:00Z') / MS);
 const day = (n: number) => new Date(n * MS).toISOString().slice(0, 10);
 /** Pixels per day: the slider's range. Below WEEK_LABELS only months are named; above DAY_LABELS every day is. */
 const ZOOM_MIN = 4;
-const ZOOM_MAX = 80;
+const ZOOM_MAX = 200;
+/** At this many pixels per day each day is split into quarters: 06, 12 and 18 hours. */
+const HOUR_LABELS = 120;
 const WEEK_LABELS = 10;
 const DAY_LABELS = 34;
 const ROW = 40;
@@ -334,7 +336,13 @@ export function Roadmap() {
             />
             <span aria-hidden>+</span>
             <span className="w-14 text-xs">
-              {px >= DAY_LABELS ? 'Days' : px >= WEEK_LABELS ? 'Weeks' : 'Months'}
+              {px >= HOUR_LABELS
+                ? '6 hours'
+                : px >= DAY_LABELS
+                  ? 'Days'
+                  : px >= WEEK_LABELS
+                    ? 'Weeks'
+                    : 'Months'}
             </span>
           </label>
           <span className="hidden md:block">
@@ -501,6 +509,7 @@ export function Roadmap() {
                 </span>
               ))}
               {px >= DAY_LABELS &&
+                px < HOUR_LABELS &&
                 days.map((x) => (
                   <span
                     key={x}
@@ -508,6 +517,23 @@ export function Roadmap() {
                     style={{ left: x, width: px }}
                   >
                     {new Date((range.start + x / px) * MS).getUTCDate()}
+                  </span>
+                ))}
+              {px >= HOUR_LABELS &&
+                days.map((x) => (
+                  <span key={x} className="absolute bottom-1 flex text-[11px]" style={{ left: x, width: px }}>
+                    <span className="w-1/4 pl-1 font-medium text-ink">
+                      {new Date((range.start + x / px) * MS).toLocaleString('en-GB', {
+                        weekday: 'short',
+                        day: 'numeric',
+                        timeZone: 'UTC',
+                      })}
+                    </span>
+                    {['06', '12', '18'].map((hh) => (
+                      <span key={hh} className="w-1/4 border-l border-line pl-1 text-muted">
+                        {hh}
+                      </span>
+                    ))}
                   </span>
                 ))}
               {px >= WEEK_LABELS &&
@@ -531,6 +557,16 @@ export function Roadmap() {
                     style={{ left: x }}
                   />
                 ))}
+              {px >= HOUR_LABELS &&
+                days.flatMap((x) =>
+                  [1, 2, 3].map((q) => (
+                    <div
+                      key={'h' + x + q}
+                      className="absolute inset-y-0 border-l border-dashed border-[color-mix(in_srgb,var(--line)_45%,transparent)]"
+                      style={{ left: x + (q * px) / 4 }}
+                    />
+                  )),
+                )}
               {weeks.map((x) => (
                 <div key={x} className="absolute inset-y-0 border-l border-line" style={{ left: x }} />
               ))}
