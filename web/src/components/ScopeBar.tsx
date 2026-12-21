@@ -50,7 +50,7 @@ export function ScopeBar() {
               type="button"
               aria-pressed={stream === s.id}
               onClick={() => set({ stream: s.id })}
-              className={`h-[30px] rounded-[8px] px-3 text-sm whitespace-nowrap transition-colors duration-150 ${
+              className={`h-[30px] rounded-[7px] px-3 text-sm whitespace-nowrap transition-colors duration-150 ${
                 stream === s.id
                   ? 'bg-surface font-semibold text-ink shadow-[0_1px_2px_rgb(0_0_0/.12),0_0_0_1px_var(--line)]'
                   : 'font-medium text-ink2 hover:text-ink'

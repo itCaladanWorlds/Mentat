@@ -138,7 +138,7 @@ export function Work() {
                 role="radio"
                 aria-checked={layout === l}
                 onClick={() => set({ layout: l })}
-                className={`h-7 rounded-sm px-3 text-sm transition-colors duration-150 ${layout === l ? 'bg-accent-soft font-medium text-ink' : 'text-muted hover:text-ink'}`}
+                className={`h-7 rounded-[7px] px-3 text-sm transition-colors duration-150 ${layout === l ? 'bg-accent-soft font-medium text-ink' : 'text-muted hover:text-ink'}`}
               >
                 {l === 'board' ? 'Board' : 'List'}
               </button>

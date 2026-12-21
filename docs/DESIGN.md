@@ -27,6 +27,7 @@ Start from the control room. Its design rules (`control-room/README.md`, "Design
 - **Density.** Cards are the default ("Calm and card-first"). List rows are 40 px. One level of card, no cards inside cards.
 - **Shared shell.** The app mark, top bar, left rail and sign-in card follow the control room README's "Shared shell" rules, the same as Irulan. The mark is `AppMark` in `web/src/components/bits.tsx` and `web/public/favicon.svg`; keep the two drawings identical.
 - **Colour heads a group.** Board columns carry a strip in the colour of their status, person or workstream; roadmap objectives carry their workstream's dot.
+- **Nested corners.** A rounded thing inside a rounded thing, near its corner, shares the corner's centre: inner radius = outer radius − border − padding. Never below half the outer radius; as the padding grows past that, ease back to the inner thing's own radius, reached at a padding of twice the outer radius. Segmented controls: outer 10, border 1, padding 2, so the buttons are 7.
 - **Light and dark** from the start, following the system, with a manual switch.
 
 ## Layout

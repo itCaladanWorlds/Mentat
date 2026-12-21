@@ -212,7 +212,7 @@ export function Settings() {
                           aria-checked={mode === m}
                           disabled={!founder}
                           onClick={() => setMode(p.cls, m)}
-                          className={`h-7 rounded-sm px-3 text-xs transition-colors duration-150 disabled:cursor-not-allowed ${mode === m ? 'bg-accent-soft font-medium text-ink' : 'text-muted hover:text-ink'}`}
+                          className={`h-7 rounded-[7px] px-3 text-xs transition-colors duration-150 disabled:cursor-not-allowed ${mode === m ? 'bg-accent-soft font-medium text-ink' : 'text-muted hover:text-ink'}`}
                         >
                           {m === 'ask' ? 'Ask me' : 'Just do it'}
                         </button>
