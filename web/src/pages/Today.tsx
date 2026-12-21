@@ -39,10 +39,10 @@ export function Today() {
 
   return (
     <section aria-labelledby="today-title" className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-[1600px] flex-col gap-8 px-4 py-6 md:px-6 md:py-8">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-8 px-4 pt-4 pb-20 md:px-7 md:pt-5">
         <header className="flex flex-col gap-1">
           <p className="text-sm text-muted">{dateLine}</p>
-          <h1 id="today-title" className="text-2xl font-semibold tracking-tight">
+          <h1 id="today-title" className="text-[30px] leading-tight font-semibold tracking-tight">
             Today
           </h1>
           {plan && (

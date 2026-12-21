@@ -1,5 +1,6 @@
 /* Settings: people and how much of their day is plannable, spaces, workstreams, what Mentat may do without asking,
    and where the data comes from. In demo mode changes stay in this browser. */
+import { ThemeSwitch } from '../components/Theme.tsx';
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useWorkspace } from '../lib/data.ts';
@@ -85,15 +86,19 @@ export function Settings() {
   if (!ws) return null;
   return (
     <section aria-labelledby="settings-title" className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-[1600px] flex-col gap-10 px-4 py-6 md:px-6">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-10 px-4 pt-4 pb-20 md:px-7 md:pt-5">
         <header className="flex flex-col gap-1">
-          <h1 id="settings-title" className="text-2xl font-semibold tracking-tight">
+          <h1 id="settings-title" className="text-[30px] leading-tight font-semibold tracking-tight">
             Settings
           </h1>
           <p className="text-sm text-muted">
             {founder ? 'You can change everything here.' : 'Founders change these; you can see them.'}
           </p>
         </header>
+
+        <Section title="Appearance">
+          <ThemeSwitch />
+        </Section>
 
         <Section
           title="People"

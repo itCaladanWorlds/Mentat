@@ -28,10 +28,10 @@ export function Proposals() {
 
   return (
     <section aria-labelledby="proposals-title" className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-[1600px] flex-col gap-8 px-4 py-6 md:px-6">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-8 px-4 pt-4 pb-20 md:px-7 md:pt-5">
         <header className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
-            <h1 id="proposals-title" className="text-2xl font-semibold tracking-tight">
+            <h1 id="proposals-title" className="text-[30px] leading-tight font-semibold tracking-tight">
               Proposals
             </h1>
             <p className="text-sm text-muted">

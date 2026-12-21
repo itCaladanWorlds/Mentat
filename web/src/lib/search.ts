@@ -21,7 +21,8 @@ export function searchItems(items: ItemRow[], query: string, limit = 8): ItemRow
       const cw = compact(w);
       if (cw && cKey === cw) score += 100;
       else if (cw && cKey.startsWith(cw)) score += 60;
-      else if (title.includes(w) || (cw.length > 1 && cTitle.includes(cw))) score += title.startsWith(w) ? 30 : 20;
+      else if (title.includes(w) || (cw.length > 1 && cTitle.includes(cw)))
+        score += title.startsWith(w) ? 30 : 20;
       else if (desc.includes(w)) score += 5;
       else {
         all = false;

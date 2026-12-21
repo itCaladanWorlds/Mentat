@@ -1,5 +1,5 @@
 /* The frame: a slim left rail on wide screens, bottom tabs on phones (DESIGN.md "Layout"). */
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { DEMO } from '../lib/supabase.ts';
 import { signOut, useDemoPersona, useMe } from '../lib/session.tsx';
@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { demoData, resetDemo } from '../lib/store.ts';
 import { ago, useBrainSync } from '../lib/brainSync.ts';
 import { ScopeBar } from './ScopeBar.tsx';
+import { useStoredTheme } from './Theme.tsx';
 
 const NAV = [
   { to: '/', label: 'Today', phone: true, icon: 'M3 8.5 8 4l5 4.5V13H3z' },
@@ -42,6 +43,7 @@ const linkClass =
   'flex h-9 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-ink2 transition-colors duration-150 hover:bg-tint data-[status=active]:bg-accent-soft data-[status=active]:font-semibold data-[status=active]:text-ink [&[data-status=active]>svg]:text-accent';
 
 export function Shell({ children }: { children: ReactNode }) {
+  useStoredTheme();
   return (
     <div className="flex h-dvh flex-col md:flex-row">
       <nav
@@ -61,9 +63,8 @@ export function Shell({ children }: { children: ReactNode }) {
             {n.label}
           </Link>
         ))}
-        <div className="mt-auto flex flex-col gap-2 border-t border-line pt-3">
+        <div className="mt-auto border-t border-line pt-3">
           <Who />
-          <ThemeSwitch />
         </div>
       </nav>
 
@@ -105,43 +106,6 @@ function Who() {
         </button>
       )}
     </div>
-  );
-}
-
-type Theme = 'system' | 'light' | 'dark';
-function ThemeSwitch() {
-  const [theme, setTheme] = useState<Theme>(() => {
-    try {
-      const t = localStorage.getItem('mentat-theme');
-      return t === 'light' || t === 'dark' ? t : 'system';
-    } catch {
-      return 'system';
-    }
-  });
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'system') delete root.dataset.theme;
-    else root.dataset.theme = theme;
-    try {
-      if (theme === 'system') localStorage.removeItem('mentat-theme');
-      else localStorage.setItem('mentat-theme', theme);
-    } catch {
-      /* private window: the choice lasts for this visit only */
-    }
-  }, [theme]);
-  return (
-    <label className="flex items-center justify-between gap-2 px-1.5 text-xs text-muted">
-      Theme
-      <select
-        value={theme}
-        onChange={(e) => setTheme(e.target.value as Theme)}
-        className="h-7 rounded-sm border border-line-strong bg-surface px-1.5 text-xs text-ink"
-      >
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </label>
   );
 }
 

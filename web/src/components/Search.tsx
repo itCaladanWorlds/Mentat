@@ -124,7 +124,7 @@ export function Search() {
             input.current?.blur();
           }
         }}
-        className="h-10 w-full appearance-none rounded-md border border-line bg-surface pr-9 pl-8 text-base text-ink outline-none placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] md:h-9 md:text-[13px] [&::-webkit-search-cancel-button]:hidden"
+        className="h-10 w-full appearance-none rounded-[10px] border border-line bg-surface pr-9 pl-8 text-base text-ink outline-none placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)] md:h-9 md:text-[13px] [&::-webkit-search-cancel-button]:hidden"
       />
       <kbd className="pointer-events-none absolute top-2 right-2 hidden rounded-sm border border-line-strong px-[5px] font-sans text-xs leading-[18px] font-medium text-muted group-focus-within:opacity-0 md:block">
         /

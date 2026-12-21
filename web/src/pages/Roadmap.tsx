@@ -51,6 +51,7 @@ function rowsOf(ws: Workspace, collapsed: Set<string>, showDone: boolean): Row[]
 export function Roadmap() {
   const { data: ws } = useWorkspace();
   const base = useSchedule(ws);
+  const [hover, setHover] = useState<string | null>(null);
   const [zoom, setZoom] = useState<keyof typeof ZOOM>('weeks');
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [showDone, setShowDone] = useState(false);
@@ -157,6 +158,7 @@ export function Roadmap() {
     if (!from || isClosed(from)) continue;
     blockers.set(d.to_id, [...(blockers.get(d.to_id) ?? []), from]);
   }
+  const rowIndex = new Map(rows.map((r, i) => [r.item.id, i]));
 
   return (
     <section aria-labelledby="roadmap-title" className="flex min-h-0 flex-1 flex-col">
@@ -267,7 +269,9 @@ export function Roadmap() {
             {rows.map((r) => (
               <div
                 key={r.item.id}
-                className={`flex items-center gap-1.5 border-b border-line px-2 text-sm ${r.objective ? 'bg-raised font-semibold' : ''}`}
+                onPointerEnter={() => setHover(r.item.id)}
+                onPointerLeave={() => setHover(null)}
+                className={`flex items-center gap-1.5 border-b border-line px-2 text-sm ${r.objective ? 'bg-raised font-semibold' : ''} ${hover === r.item.id ? 'bg-tint' : ''}`}
                 style={{ height: ROW, paddingLeft: 8 + r.depth * 14 }}
               >
                 {r.objective && (
@@ -373,6 +377,59 @@ export function Roadmap() {
               />
             </div>
 
+            {/* Dependencies: an arrow from the end of each task to the start of the task that waits for it.
+                Hover a row to bring its own arrows forward. */}
+            <svg
+              className="pointer-events-none absolute top-10 left-0 z-[5] overflow-visible"
+              width={width}
+              height={rows.length * ROW}
+              aria-hidden
+            >
+              <defs>
+                <marker
+                  id="rm-arrow"
+                  viewBox="0 0 8 8"
+                  refX="7"
+                  refY="4"
+                  markerWidth="7"
+                  markerHeight="7"
+                  orient="auto"
+                >
+                  <path d="M0 0 8 4 0 8z" fill="context-stroke" />
+                </marker>
+              </defs>
+              {ws.deps.map((d) => {
+                const fi = rowIndex.get(d.from_id);
+                const ti = rowIndex.get(d.to_id);
+                const fs = shown.items[d.from_id];
+                const ts = shown.items[d.to_id];
+                if (fi === undefined || ti === undefined || !fs || !ts) return null;
+                const from = byId.get(d.from_id);
+                const open_ = from && !isClosed(from);
+                const x1 = xOf(fs.end) + px;
+                const x2 = xOf(ts.start);
+                const y1 = fi * ROW + ROW / 2;
+                const y2 = ti * ROW + ROW / 2;
+                const mid = Math.max(x1 + 8, Math.min(x2 - 8, x1 + 14));
+                const path =
+                  x2 - 16 >= x1
+                    ? `M${x1} ${y1} H${mid} V${y2} H${x2 - 1}`
+                    : `M${x1} ${y1} h8 V${(y1 + y2) / 2} H${x2 - 10} V${y2} H${x2 - 1}`;
+                const lit = hover === d.from_id || hover === d.to_id;
+                return (
+                  <path
+                    key={d.from_id + d.to_id}
+                    d={path}
+                    fill="none"
+                    stroke={lit ? 'var(--accent)' : open_ ? 'var(--ink2)' : 'var(--line-strong)'}
+                    strokeWidth={lit ? 2 : 1.25}
+                    strokeOpacity={hover && !lit ? 0.25 : lit ? 1 : 0.7}
+                    markerEnd="url(#rm-arrow)"
+                  />
+                );
+              })}
+            </svg>
+
             {rows.map((r) => {
               const s = shown.items[r.item.id];
               const b = base.items[r.item.id];
@@ -390,7 +447,9 @@ export function Roadmap() {
               return (
                 <div
                   key={r.item.id}
-                  className={`relative border-b border-line ${r.objective ? 'bg-[color-mix(in_srgb,var(--raised)_60%,transparent)]' : ''}`}
+                  onPointerEnter={() => setHover(r.item.id)}
+                  onPointerLeave={() => setHover(null)}
+                  className={`relative border-b border-line ${r.objective ? 'bg-[color-mix(in_srgb,var(--raised)_60%,transparent)]' : ''} ${hover === r.item.id ? 'bg-[color-mix(in_srgb,var(--tint)_60%,transparent)]' : ''}`}
                   style={{ height: ROW }}
                 >
                   {/* ghost of the current plan while previewing */}

@@ -14,10 +14,15 @@ describe('planLinkOf', () => {
     expect(planLinkOf({ fields: { brief: '/docs/x.md' } })?.url).toBe(base + '#/p/docs/x');
   });
   it('prefers the page over a search when both exist', () => {
-    expect(planLinkOf({ fields: { brief: 'tasks/alpha/A21', plan_id: 'A21' } })?.label).toBe('Plan page in Irulan');
+    expect(planLinkOf({ fields: { brief: 'tasks/alpha/A21', plan_id: 'A21' } })?.label).toBe(
+      'Plan page in Irulan',
+    );
   });
   it('falls back to a search for a roadmap id', () => {
-    expect(planLinkOf({ fields: { plan_id: 'P24' } })).toEqual({ url: base + '#/search?q=P24', label: 'Find P24 in Irulan' });
+    expect(planLinkOf({ fields: { plan_id: 'P24' } })).toEqual({
+      url: base + '#/search?q=P24',
+      label: 'Find P24 in Irulan',
+    });
   });
   it('gives nothing for a missing, odd or escaping value', () => {
     expect(planLinkOf({ fields: {} })).toBeNull();

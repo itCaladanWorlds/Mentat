@@ -13,9 +13,15 @@ export interface PlanLink {
 export const planLinkOf = (i: Pick<ItemRow, 'fields'>): PlanLink | null => {
   const b = i.fields?.brief;
   if (typeof b === 'string') {
-    const path = b.trim().replace(/^\/+|\/+$/g, '').replace(/\.md$/, '');
+    const path = b
+      .trim()
+      .replace(/^\/+|\/+$/g, '')
+      .replace(/\.md$/, '');
     if (/^[\w./-]+$/.test(path) && !path.includes('..')) {
-      return { url: IRULAN_URL + '#/p/' + path.split('/').map(encodeURIComponent).join('/'), label: 'Plan page in Irulan' };
+      return {
+        url: IRULAN_URL + '#/p/' + path.split('/').map(encodeURIComponent).join('/'),
+        label: 'Plan page in Irulan',
+      };
     }
   }
   const id = i.fields?.plan_id;
