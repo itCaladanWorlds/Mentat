@@ -13,6 +13,7 @@ import { Chip } from '../components/controls.tsx';
 import { KindMark, Person, shortDay } from '../components/bits.tsx';
 import { AskButton } from '../components/AskMentat.tsx';
 import { AREAS, areaOf, planIdOf } from '../lib/area.ts';
+import { useActuals } from '../lib/actuals.ts';
 
 const MS = 86_400_000;
 const num = (d: string) => Math.round(Date.parse(d + 'T00:00:00Z') / MS);
@@ -138,6 +139,9 @@ export function Roadmap() {
   const { data: ws } = useWorkspace();
   const base = useSchedule(ws);
   const [hover, setHover] = useState<string | null>(null);
+  // One click picks a task and keeps its arrows on screen; a double click opens it in the side panel.
+  const [pinned, setPinned] = useState<string | null>(null);
+  const pick = (id: string) => setPinned((p) => (p === id ? null : id));
   const [zoom, setZoom] = useState<number>(() => {
     try {
       const z = Number(localStorage.getItem('mentat-roadmap-zoom'));
@@ -185,6 +189,9 @@ export function Roadmap() {
   const open = useOpenItem((s) => s.open);
   // The task open in the side panel keeps its arrows and its row lit until the panel closes.
   const openId = useOpenItem((s) => s.id);
+  const { data: actuals } = useActuals();
+  // The time now, in days, for the open end of a bar being built; read once per mount.
+  const [nowDays] = useState(() => Date.now() / MS);
   const px = zoom;
 
   // The change being previewed: during a drag, or after release until confirmed.
@@ -240,6 +247,22 @@ export function Roadmap() {
   }, [zoom, range.start, today, rows.length]);
   const width = (range.end - range.start + 1) * px;
   const xOf = (d: string | number) => ((typeof d === 'string' ? num(d) : d) - range.start) * px;
+  /** Where a task's bar runs, in pixels: from the change log to the minute when it has started, else the schedule's whole days. */
+  const spanOf = (id: string): { left: number; right: number; precise: boolean } | undefined => {
+    const sc = shown?.items[id];
+    if (!sc) return undefined;
+    const item = byId.get(id);
+    const act = actuals?.get(id);
+    if (act && item && item.kind === 'task') {
+      const end = act.end ?? Math.max(num(sc.end) + 1, nowDays);
+      return { left: (act.start - range.start) * px, right: (end - range.start) * px, precise: true };
+    }
+    return { left: xOf(sc.start), right: xOf(sc.end) + px, precise: false };
+  };
+  const tookText = (days: number) => {
+    const h = Math.round(days * 24);
+    return h < 24 ? `${Math.max(1, h)} h` : `${Math.floor(h / 24)} d ${h % 24 ? `${h % 24} h` : ''}`.trim();
+  };
 
   if (!ws || !base || !shown) return <div className="skeleton m-6 h-64" aria-label="Loading" />;
 
@@ -303,6 +326,59 @@ export function Roadmap() {
     blockers.set(d.to_id, [...(blockers.get(d.to_id) ?? []), from]);
   }
   const rowIndex = new Map(rows.map((r, i) => [r.item.id, i]));
+  const focusId = pinned ?? openId;
+  const focusItem = focusId ? byId.get(focusId) : undefined;
+  const focusBefore = focusId
+    ? ws.deps
+        .filter((d) => d.to_id === focusId)
+        .map((d) => byId.get(d.from_id))
+        .filter((i): i is ItemRow => !!i)
+    : [];
+  const focusAfter = focusId
+    ? ws.deps
+        .filter((d) => d.from_id === focusId)
+        .map((d) => byId.get(d.to_id))
+        .filter((i): i is ItemRow => !!i)
+    : [];
+  const label = (i: ItemRow) => {
+    const id = planIdOf(i);
+    return id ? `${id} ${i.title.replace(new RegExp('^(T-)?' + id + '\\s+'), '')}` : i.title;
+  };
+  // Scrolls the chart to a task's row and bar, and picks it.
+  const goTo = (id: string) => {
+    const el = scroller.current;
+    const idx = rowIndex.get(id);
+    if (el && idx !== undefined) {
+      const sp = spanOf(id);
+      el.scrollTo({
+        top: Math.max(0, idx * ROW - 120),
+        left: sp ? Math.max(0, sp.left - 120) : el.scrollLeft,
+        behavior: 'smooth',
+      });
+    }
+    setPinned(id);
+  };
+  function LinkChip({ item }: { item: ItemRow }) {
+    const done = isClosed(item);
+    return (
+      <button
+        onClick={() => goTo(item.id)}
+        title={
+          rowIndex.has(item.id)
+            ? 'Go to it'
+            : 'Not on the chart now (folded, finished and hidden, or another stream)'
+        }
+        className={`inline-flex h-6 max-w-72 items-center gap-1.5 truncate rounded-md border border-line bg-surface px-2 text-xs ${done ? 'text-muted line-through' : 'text-ink'} hover:border-accent`}
+      >
+        <span
+          aria-hidden
+          className="size-1.5 shrink-0 rounded-full"
+          style={{ background: areaOf(item)?.colour ?? 'var(--s0)' }}
+        />
+        <span className="truncate">{label(item)}</span>
+      </button>
+    );
+  }
 
   return (
     <section aria-labelledby="roadmap-title" className="flex min-h-0 flex-1 flex-col">
@@ -311,8 +387,8 @@ export function Roadmap() {
           Roadmap
         </h1>
         <p className="hidden text-sm text-muted lg:block">
-          Point at a task to see what it waits for and what waits for it. Drag a flag to move a target, or a
-          bar to start later; nothing changes until you confirm.
+          Point at a task, or click it, to see what it waits for and what waits for it; double-click opens it.
+          Drag a flag to move a target, or a bar to start later; nothing changes until you confirm.
         </p>
         <div className="ml-auto flex items-center gap-2">
           <label className="flex items-center gap-1.5 text-sm text-muted">
@@ -368,6 +444,42 @@ export function Roadmap() {
         </span>
       </div>
 
+      {/* The picked task's links, by name, so a chain that runs off screen can still be followed: click one to go to it. */}
+      {focusItem && (
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 border-b border-line bg-[color-mix(in_srgb,var(--accent)_7%,var(--surface))] px-4 py-2 text-sm md:px-6">
+          <span className="font-semibold">{label(focusItem)}</span>
+          <span className="text-muted">waits for</span>
+          {focusBefore.length ? (
+            focusBefore.map((i) => <LinkChip key={i.id} item={i} />)
+          ) : (
+            <span className="text-muted">nothing</span>
+          )}
+          <span className="ml-2 text-muted">·</span>
+          <span className="text-muted">needed by</span>
+          {focusAfter.length ? (
+            focusAfter.map((i) => <LinkChip key={i.id} item={i} />)
+          ) : (
+            <span className="text-muted">nothing</span>
+          )}
+          <span className="ml-auto flex gap-2">
+            <button
+              onClick={() => open(focusItem.id)}
+              className="h-7 rounded-md px-2.5 text-sm text-accent hover:bg-tint"
+            >
+              Open
+            </button>
+            {pinned && (
+              <button
+                onClick={() => setPinned(null)}
+                className="h-7 rounded-md px-2.5 text-sm text-muted hover:bg-tint"
+              >
+                Clear
+              </button>
+            )}
+          </span>
+        </div>
+      )}
+
       {/* What the change does, live while dragging and until confirmed. */}
       {change && delta && changedItem && (
         <div
@@ -422,7 +534,7 @@ export function Roadmap() {
                 key={r.item.id}
                 onPointerEnter={() => setHover(r.item.id)}
                 onPointerLeave={() => setHover(null)}
-                className={`flex items-center gap-1.5 border-b border-line px-2 text-sm ${r.objective || r.heading ? 'bg-raised font-semibold' : r.section ? 'bg-[color-mix(in_srgb,var(--raised)_45%,transparent)] font-semibold' : ''} ${hover === r.item.id || openId === r.item.id ? 'bg-tint' : ''}`}
+                className={`flex items-center gap-1.5 border-b border-line px-2 text-sm ${r.objective || r.heading ? 'bg-raised font-semibold' : r.section ? 'bg-[color-mix(in_srgb,var(--raised)_45%,transparent)] font-semibold' : ''} ${hover === r.item.id || openId === r.item.id || pinned === r.item.id ? 'bg-tint' : ''}`}
                 style={{ height: ROW, paddingLeft: 8 + r.depth * 14 }}
               >
                 {(r.objective || r.section || r.heading) && (
@@ -473,7 +585,8 @@ export function Roadmap() {
                   />
                 )}
                 <button
-                  onClick={() => !r.heading && open(r.item.id)}
+                  onClick={() => !r.heading && (r.objective || r.section ? open(r.item.id) : pick(r.item.id))}
+                  onDoubleClick={() => !r.heading && open(r.item.id)}
                   className={`flex min-w-0 flex-1 items-center gap-1.5 text-left ${r.heading ? '' : 'hover:underline'} ${isClosed(r.item) ? 'text-muted line-through' : ''}`}
                   title={r.item.title}
                 >
@@ -615,8 +728,8 @@ export function Roadmap() {
                 if (fi === undefined || ti === undefined || !fs || !ts) return null;
                 const from = byId.get(d.from_id);
                 const open_ = from && !isClosed(from);
-                const x1 = xOf(fs.end) + px;
-                const x2 = xOf(ts.start);
+                const x1 = spanOf(d.from_id)?.right ?? xOf(fs.end) + px;
+                const x2 = spanOf(d.to_id)?.left ?? xOf(ts.start);
                 const y1 = fi * ROW + ROW / 2;
                 const y2 = ti * ROW + ROW / 2;
                 // A soft S-curve from the end of one bar to the start of the next; a loop back when the next starts earlier.
@@ -625,7 +738,7 @@ export function Roadmap() {
                   x2 - x1 >= 12
                     ? `M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2 - 2} ${y2}`
                     : `M${x1} ${y1} C${x1 + 28} ${y1}, ${x1 + 28} ${(y1 + y2) / 2}, ${(x1 + x2) / 2} ${(y1 + y2) / 2} S${x2 - 28} ${y2}, ${x2 - 2} ${y2}`;
-                const lit = [hover, openId].some((h) => h && (h === d.from_id || h === d.to_id));
+                const lit = [hover, pinned, openId].some((h) => h && (h === d.from_id || h === d.to_id));
                 if (!lit) return null;
                 const colour = open_ ? 'var(--accent)' : 'var(--muted)';
                 return (
@@ -646,6 +759,8 @@ export function Roadmap() {
 
             {rows.map((r) => {
               const s = shown.items[r.item.id];
+              const sp = spanOf(r.item.id);
+              const barW = sp ? sp.right - sp.left : 0;
               const b = base.items[r.item.id];
               if (!s) return <div key={r.item.id} className="border-b border-line" style={{ height: ROW }} />;
               const moved = change && b && (b.start !== s.start || b.end !== s.end);
@@ -663,7 +778,7 @@ export function Roadmap() {
                   key={r.item.id}
                   onPointerEnter={() => setHover(r.item.id)}
                   onPointerLeave={() => setHover(null)}
-                  className={`relative border-b border-line ${r.objective ? 'bg-[color-mix(in_srgb,var(--raised)_60%,transparent)]' : ''} ${hover === r.item.id || openId === r.item.id ? 'bg-[color-mix(in_srgb,var(--tint)_60%,transparent)]' : ''}`}
+                  className={`relative border-b border-line ${r.objective ? 'bg-[color-mix(in_srgb,var(--raised)_60%,transparent)]' : ''} ${hover === r.item.id || openId === r.item.id || pinned === r.item.id ? 'bg-[color-mix(in_srgb,var(--tint)_60%,transparent)]' : ''}`}
                   style={{ height: ROW }}
                 >
                   {/* ghost of the current plan while previewing */}
@@ -756,24 +871,34 @@ export function Roadmap() {
                         tabIndex={0}
                         onPointerDown={closed ? undefined : startDrag('bar', r.item, num(s.start))}
                         onPointerUp={endDrag(r.item)}
-                        onClick={closed ? () => open(r.item.id) : undefined}
+                        onClick={() => pick(r.item.id)}
+                        onDoubleClick={() => open(r.item.id)}
                         onKeyDown={(e) => e.key === 'Enter' && open(r.item.id)}
-                        title={`${r.item.title}: ${shortDay(s.start)} – ${shortDay(s.end)}${closed ? `, took ${num(s.end) - num(s.start) + 1} day${num(s.end) === num(s.start) ? '' : 's'}` : ''}${late ? ' (late)' : ''}`}
+                        title={`${r.item.title}: ${shortDay(s.start)} – ${shortDay(s.end)}${
+                          closed && sp?.precise
+                            ? `, took ${tookText((sp.right - sp.left) / px)}`
+                            : closed
+                              ? `, took ${num(s.end) - num(s.start) + 1} day${num(s.end) === num(s.start) ? '' : 's'}`
+                              : ''
+                        }${late ? ' (late)' : ''}`}
                         className={`absolute top-2.5 flex h-5 touch-none items-center overflow-hidden rounded-md px-2 text-[11px] font-medium whitespace-nowrap select-none ${closed ? 'cursor-pointer opacity-70' : 'cursor-grab active:cursor-grabbing'} ${late ? 'ring-2 ring-[var(--bad)]' : r.item.status === 'waiting' ? 'ring-2 ring-[var(--warn)]' : ''}`}
                         style={{
-                          left: xOf(s.start),
-                          width: Math.max(px * 0.9, (num(s.end) - num(s.start) + 1) * px - 2),
+                          left: sp ? sp.left : xOf(s.start),
+                          width: Math.max(
+                            sp?.precise ? 6 : px * 0.9,
+                            (sp ? sp.right - sp.left : (num(s.end) - num(s.start) + 1) * px) - 2,
+                          ),
                           background: `color-mix(in srgb, ${colour} ${r.item.status === 'doing' ? 70 : 45}%, var(--surface))`,
                           color: 'var(--ink)',
                           boxShadow: `inset 3px 0 0 ${colour}`,
                         }}
                       >
-                        {(num(s.end) - num(s.start) + 1) * px > 90 ? r.item.title : ''}
+                        {barW > 90 ? r.item.title : ''}
                       </div>
-                      {(num(s.end) - num(s.start) + 1) * px <= 90 && (
+                      {barW <= 90 && (
                         <span
                           className={`pointer-events-none absolute top-2.5 max-w-64 truncate text-[11px] ${closed ? 'text-muted line-through' : 'text-ink2'}`}
-                          style={{ left: xOf(s.end) + px + 4 }}
+                          style={{ left: (sp ? sp.right : xOf(s.end) + px) + 4 }}
                         >
                           {r.item.title}
                         </span>
