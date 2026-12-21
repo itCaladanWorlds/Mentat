@@ -2,7 +2,7 @@
    Drag an objective's flag to move its target, or drag a task to start it later: while you drag, the schedule is
    recomputed and the old positions stay as faint ghosts, with a panel saying what moved and what went late.
    Nothing is saved until you confirm. */
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { buildInput, type ItemRow, type Output } from '@mentat/shared';
 import { diff as diffOf, schedule } from '@mentat/engine';
 import { todayISO, useSchedule, useWorkspace, type Workspace } from '../lib/data.ts';
@@ -144,7 +144,12 @@ export function Roadmap() {
       return 28;
     }
   });
+  const today = num(todayISO());
+  // Where today sits on screen, kept in place while the zoom changes.
+  const anchor = useRef<number | null>(null);
   const zoomTo = (z: number) => {
+    const el = scroller.current;
+    if (el) anchor.current = (today - rangeStart.current) * zoom - el.scrollLeft;
     setZoom(z);
     try {
       localStorage.setItem('mentat-roadmap-zoom', String(z));
@@ -153,13 +158,30 @@ export function Roadmap() {
     }
   };
   const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
-  const [showDone, setShowDone] = useState(false);
+  // Finished work is shown by default: how long past tasks took is part of the picture.
+  const [showDone, setShowDoneState] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('mentat-roadmap-done') !== 'no';
+    } catch {
+      return true;
+    }
+  });
+  const setShowDone = (v: boolean) => {
+    setShowDoneState(v);
+    try {
+      localStorage.setItem('mentat-roadmap-done', v ? 'yes' : 'no');
+    } catch {
+      /* private window */
+    }
+  };
+  const scroller = useRef<HTMLDivElement>(null);
+  const rangeStart = useRef(0);
+  const placed = useRef(false);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const { update } = useActions();
   const open = useOpenItem((s) => s.open);
   const px = zoom;
-  const today = num(todayISO());
 
   // The change being previewed: during a drag, or after release until confirmed.
   const change: Pending | null = drag
@@ -193,14 +215,25 @@ export function Roadmap() {
       }
       if (r.item.due_on) e = Math.max(e, num(r.item.due_on));
     }
-    return { start: Math.max(s, today - 60) - 3, end: Math.min(e, today + 400) + 21 };
+    return { start: Math.max(s, today - 180) - 3, end: Math.min(e, today + 400) + 21 };
   }, [shown, ws, rows, today]);
-  // Keep today in view when the zoom changes, a little in from the left edge.
-  const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => {
+  // First view: today about a third of the way in, so the past shows on the left. After that, a zoom keeps the
+  // day in the middle where it was.
+  useLayoutEffect(() => {
     const el = scroller.current;
-    if (el) el.scrollLeft = Math.max(0, (today - range.start) * zoom - 3 * zoom - 40);
-  }, [zoom, range.start, today]);
+    rangeStart.current = range.start;
+    if (!el) return;
+    const label = (el.firstElementChild?.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
+    const view = el.clientWidth - label;
+    if (anchor.current !== null) {
+      el.scrollLeft = Math.max(0, (today - range.start) * zoom - anchor.current);
+      anchor.current = null;
+    } else if (!placed.current && rows.length) {
+      el.scrollLeft = Math.max(0, (today - range.start) * zoom - view / 3);
+      placed.current = true;
+    }
+    rangeStart.current = range.start;
+  }, [zoom, range.start, today, rows.length]);
   const width = (range.end - range.start + 1) * px;
   const xOf = (d: string | number) => ((typeof d === 'string' ? num(d) : d) - range.start) * px;
 
@@ -675,8 +708,8 @@ export function Roadmap() {
                         onPointerUp={endDrag(r.item)}
                         onClick={closed ? () => open(r.item.id) : undefined}
                         onKeyDown={(e) => e.key === 'Enter' && open(r.item.id)}
-                        title={`${r.item.title}: ${shortDay(s.start)} – ${shortDay(s.end)}${late ? ' (late)' : ''}`}
-                        className={`absolute top-2.5 flex h-5 touch-none items-center overflow-hidden rounded-md px-2 text-[11px] font-medium whitespace-nowrap select-none ${closed ? 'cursor-pointer opacity-45' : 'cursor-grab active:cursor-grabbing'} ${late ? 'ring-2 ring-[var(--bad)]' : r.item.status === 'waiting' ? 'ring-2 ring-[var(--warn)]' : ''}`}
+                        title={`${r.item.title}: ${shortDay(s.start)} – ${shortDay(s.end)}${closed ? `, took ${num(s.end) - num(s.start) + 1} day${num(s.end) === num(s.start) ? '' : 's'}` : ''}${late ? ' (late)' : ''}`}
+                        className={`absolute top-2.5 flex h-5 touch-none items-center overflow-hidden rounded-md px-2 text-[11px] font-medium whitespace-nowrap select-none ${closed ? 'cursor-pointer opacity-70' : 'cursor-grab active:cursor-grabbing'} ${late ? 'ring-2 ring-[var(--bad)]' : r.item.status === 'waiting' ? 'ring-2 ring-[var(--warn)]' : ''}`}
                         style={{
                           left: xOf(s.start),
                           width: Math.max(px * 0.9, (num(s.end) - num(s.start) + 1) * px - 2),
