@@ -53,7 +53,7 @@ body {
   color: var(--ink);
 }
 body {
-  font: 400 var(--t-md) / 1.5 var(--font-body);
+  font: 400 var(--t-md) / 1.55 var(--font-body);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;

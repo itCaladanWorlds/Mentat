@@ -40,13 +40,13 @@ export function Today() {
   return (
     <section aria-labelledby="today-title" className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-[1600px] flex-col gap-8 px-4 pt-4 pb-20 md:px-7 md:pt-5">
-        <header className="flex flex-col gap-1">
-          <p className="text-sm text-muted">{dateLine}</p>
-          <h1 id="today-title" className="text-[30px] leading-tight font-semibold tracking-tight">
+        <header className="flex flex-col">
+          <p className="mb-0.5 text-[14px] leading-[1.55] text-muted">{dateLine}</p>
+          <h1 id="today-title" className="mb-3 text-[30px] leading-[1.2] font-semibold tracking-[-0.01em]">
             Today
           </h1>
           {plan && (
-            <p className="text-md text-ink2">
+            <p className="-mt-0.5 text-[13px] leading-[1.55] text-muted">
               {plan.now.length === 0
                 ? 'Nothing is waiting on you right now.'
                 : `${plan.now.length === 1 ? 'One thing' : `${plan.now.length} things`} to focus on${plan.doneToday.length ? `, and ${plan.doneToday.length} already done today` : ''}.`}

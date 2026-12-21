@@ -31,7 +31,10 @@ export function Proposals() {
       <div className="mx-auto flex max-w-[1600px] flex-col gap-8 px-4 pt-4 pb-20 md:px-7 md:pt-5">
         <header className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
-            <h1 id="proposals-title" className="text-[30px] leading-tight font-semibold tracking-tight">
+            <h1
+              id="proposals-title"
+              className="mb-3 text-[30px] leading-[1.2] font-semibold tracking-[-0.01em]"
+            >
               Proposals
             </h1>
             <p className="text-sm text-muted">

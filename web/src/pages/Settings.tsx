@@ -87,11 +87,11 @@ export function Settings() {
   return (
     <section aria-labelledby="settings-title" className="min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto flex max-w-[1600px] flex-col gap-10 px-4 pt-4 pb-20 md:px-7 md:pt-5">
-        <header className="flex flex-col gap-1">
-          <h1 id="settings-title" className="text-[30px] leading-tight font-semibold tracking-tight">
+        <header className="flex flex-col">
+          <h1 id="settings-title" className="mb-3 text-[30px] leading-[1.2] font-semibold tracking-[-0.01em]">
             Settings
           </h1>
-          <p className="text-sm text-muted">
+          <p className="-mt-0.5 text-[13px] leading-[1.55] text-muted">
             {founder ? 'You can change everything here.' : 'Founders change these; you can see them.'}
           </p>
         </header>
