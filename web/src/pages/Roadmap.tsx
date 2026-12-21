@@ -183,6 +183,8 @@ export function Roadmap() {
   const [pending, setPending] = useState<Pending | null>(null);
   const { update } = useActions();
   const open = useOpenItem((s) => s.open);
+  // The task open in the side panel keeps its arrows and its row lit until the panel closes.
+  const openId = useOpenItem((s) => s.id);
   const px = zoom;
 
   // The change being previewed: during a drag, or after release until confirmed.
@@ -420,7 +422,7 @@ export function Roadmap() {
                 key={r.item.id}
                 onPointerEnter={() => setHover(r.item.id)}
                 onPointerLeave={() => setHover(null)}
-                className={`flex items-center gap-1.5 border-b border-line px-2 text-sm ${r.objective || r.heading ? 'bg-raised font-semibold' : r.section ? 'bg-[color-mix(in_srgb,var(--raised)_45%,transparent)] font-semibold' : ''} ${hover === r.item.id ? 'bg-tint' : ''}`}
+                className={`flex items-center gap-1.5 border-b border-line px-2 text-sm ${r.objective || r.heading ? 'bg-raised font-semibold' : r.section ? 'bg-[color-mix(in_srgb,var(--raised)_45%,transparent)] font-semibold' : ''} ${hover === r.item.id || openId === r.item.id ? 'bg-tint' : ''}`}
                 style={{ height: ROW, paddingLeft: 8 + r.depth * 14 }}
               >
                 {(r.objective || r.section || r.heading) && (
@@ -623,7 +625,7 @@ export function Roadmap() {
                   x2 - x1 >= 12
                     ? `M${x1} ${y1} C${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2 - 2} ${y2}`
                     : `M${x1} ${y1} C${x1 + 28} ${y1}, ${x1 + 28} ${(y1 + y2) / 2}, ${(x1 + x2) / 2} ${(y1 + y2) / 2} S${x2 - 28} ${y2}, ${x2 - 2} ${y2}`;
-                const lit = hover === d.from_id || hover === d.to_id;
+                const lit = [hover, openId].some((h) => h && (h === d.from_id || h === d.to_id));
                 if (!lit) return null;
                 const colour = open_ ? 'var(--accent)' : 'var(--muted)';
                 return (
@@ -661,7 +663,7 @@ export function Roadmap() {
                   key={r.item.id}
                   onPointerEnter={() => setHover(r.item.id)}
                   onPointerLeave={() => setHover(null)}
-                  className={`relative border-b border-line ${r.objective ? 'bg-[color-mix(in_srgb,var(--raised)_60%,transparent)]' : ''} ${hover === r.item.id ? 'bg-[color-mix(in_srgb,var(--tint)_60%,transparent)]' : ''}`}
+                  className={`relative border-b border-line ${r.objective ? 'bg-[color-mix(in_srgb,var(--raised)_60%,transparent)]' : ''} ${hover === r.item.id || openId === r.item.id ? 'bg-[color-mix(in_srgb,var(--tint)_60%,transparent)]' : ''}`}
                   style={{ height: ROW }}
                 >
                   {/* ghost of the current plan while previewing */}
