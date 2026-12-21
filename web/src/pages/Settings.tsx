@@ -85,7 +85,7 @@ export function Settings() {
   if (!ws) return null;
   return (
     <section aria-labelledby="settings-title" className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-3xl flex-col gap-10 px-4 py-6 md:px-6">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-10 px-4 py-6 md:px-6">
         <header className="flex flex-col gap-1">
           <h1 id="settings-title" className="text-2xl font-semibold tracking-tight">
             Settings

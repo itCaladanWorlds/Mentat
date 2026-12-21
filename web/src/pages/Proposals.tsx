@@ -28,7 +28,7 @@ export function Proposals() {
 
   return (
     <section aria-labelledby="proposals-title" className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-6 md:px-6">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-8 px-4 py-6 md:px-6">
         <header className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
             <h1 id="proposals-title" className="text-2xl font-semibold tracking-tight">

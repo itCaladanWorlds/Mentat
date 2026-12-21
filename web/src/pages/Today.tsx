@@ -9,6 +9,7 @@ import { useActions, useOpenItem } from '../lib/store.ts';
 import { ancestors, isClosed, objectiveOf, progressOf, streamColour, streamName } from '../lib/tree.ts';
 import { Chip, DoneCheck, ProgressBar, QuickAdd } from '../components/controls.tsx';
 import { KindMark, Person, shortDay } from '../components/bits.tsx';
+import { Machines } from '../components/Machines.tsx';
 
 const FOCUS = 3;
 
@@ -38,7 +39,7 @@ export function Today() {
 
   return (
     <section aria-labelledby="today-title" className="min-h-0 flex-1 overflow-y-auto">
-      <div className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-6 md:px-6 md:py-8">
+      <div className="mx-auto flex max-w-[1600px] flex-col gap-8 px-4 py-6 md:px-6 md:py-8">
         <header className="flex flex-col gap-1">
           <p className="text-sm text-muted">{dateLine}</p>
           <h1 id="today-title" className="text-2xl font-semibold tracking-tight">
@@ -53,7 +54,7 @@ export function Today() {
           )}
         </header>
 
-        <div className="max-w-xl">
+        <div>
           <QuickAdd
             label="Add something for me"
             onAdd={(t) => createItem({ title: t, assignee_id: me.id, status: 'todo' })}
@@ -68,6 +69,9 @@ export function Today() {
           </div>
         ) : (
           <>
+            <Block title="Machines" hint="What each workspace is doing now.">
+              <Machines items={ws.items} />
+            </Block>
             {plan.now.length > 0 && (
               <Block title="Focus now" hint="Start with the first one.">
                 <ol className="flex flex-col gap-3">
