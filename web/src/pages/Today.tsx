@@ -160,7 +160,7 @@ function Block({ title, hint, children }: { title: string; hint?: string; childr
   return (
     <section className="flex flex-col gap-3">
       <div className="flex items-baseline gap-2">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-[20px] leading-[1.2] font-semibold tracking-[-0.01em]">{title}</h2>
         {hint && <span className="text-sm text-muted">{hint}</span>}
       </div>
       {children}

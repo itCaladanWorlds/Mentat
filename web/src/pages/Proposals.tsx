@@ -48,7 +48,7 @@ export function Proposals() {
         </header>
 
         <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">
+          <h2 className="text-[20px] leading-[1.2] font-semibold tracking-[-0.01em]">
             From Mentat {waiting.length > 0 && <span className="text-muted">· {waiting.length} waiting</span>}
           </h2>
           {list.length === 0 && (
@@ -108,7 +108,9 @@ export function Proposals() {
         {brain.length > 0 && (
           <section className="flex flex-col gap-3">
             <div className="flex flex-col gap-1">
-              <h2 className="text-lg font-semibold">Waiting in the brain · {brain.length}</h2>
+              <h2 className="text-[20px] leading-[1.2] font-semibold tracking-[-0.01em]">
+                Waiting in the brain · {brain.length}
+              </h2>
               <p className="text-sm text-muted">
                 Decisions and promises Grok picked up that nobody has confirmed. Answer them in the control
                 room for now; answering here comes with the brain bridge.

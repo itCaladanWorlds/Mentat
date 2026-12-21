@@ -282,7 +282,7 @@ function Section({ title, hint, children }: { title: string; hint?: string; chil
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-col gap-0.5">
-        <h2 className="text-lg font-semibold">{title}</h2>
+        <h2 className="text-[20px] leading-[1.2] font-semibold tracking-[-0.01em]">{title}</h2>
         {hint && <p className="text-sm text-muted">{hint}</p>}
       </div>
       {children}
