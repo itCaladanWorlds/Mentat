@@ -12,12 +12,13 @@ import { isClosed, objectiveOf, streamColour } from '../lib/tree.ts';
 import { Chip } from '../components/controls.tsx';
 import { KindMark, Person, shortDay } from '../components/bits.tsx';
 import { AskButton } from '../components/AskMentat.tsx';
+import { AREAS, areaOf, planIdOf } from '../lib/area.ts';
 
 const MS = 86_400_000;
 const num = (d: string) => Math.round(Date.parse(d + 'T00:00:00Z') / MS);
 const day = (n: number) => new Date(n * MS).toISOString().slice(0, 10);
 const ZOOM = { weeks: 22, months: 6 } as const;
-const ROW = 36;
+const ROW = 40;
 
 type Drag = { kind: 'target' | 'bar'; id: string; x0: number; from: number; delta: number };
 type Pending = { kind: 'target' | 'bar'; id: string; to: string };
@@ -148,6 +149,14 @@ export function Roadmap() {
     if (d.getUTCDay() === 1) weeks.push(xOf(n));
   }
   const changedItem = change ? ws.items.find((i) => i.id === change.id) : undefined;
+  // What each open item still waits for: the unfinished items it depends on.
+  const byId = new Map(ws.items.map((i) => [i.id, i]));
+  const blockers = new Map<string, ItemRow[]>();
+  for (const d of ws.deps) {
+    const from = byId.get(d.from_id);
+    if (!from || isClosed(from)) continue;
+    blockers.set(d.to_id, [...(blockers.get(d.to_id) ?? []), from]);
+  }
 
   return (
     <section aria-labelledby="roadmap-title" className="flex min-h-0 flex-1 flex-col">
@@ -190,6 +199,21 @@ export function Roadmap() {
           </span>
         </div>
       </header>
+
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-line px-4 py-2 text-xs text-ink2 md:px-6">
+        {AREAS.map((a) => (
+          <span key={a.key} className="flex items-center gap-1.5">
+            <span aria-hidden className="h-2.5 w-4 rounded-sm" style={{ background: a.colour }} />
+            {a.name}
+          </span>
+        ))}
+        <span className="ml-auto flex flex-wrap items-center gap-x-3 gap-y-1">
+          <StatusMark item={{ status: 'doing' } as ItemRow} />{' '}
+          <StatusMark item={{ status: 'waiting' } as ItemRow} />
+          <StatusMark item={{ status: 'todo' } as ItemRow} blockedBy={[{} as ItemRow]} />
+          <StatusMark item={{ status: 'done' } as ItemRow} />
+        </span>
+      </div>
 
       {/* What the change does, live while dragging and until confirmed. */}
       {change && delta && changedItem && (
@@ -236,9 +260,9 @@ export function Roadmap() {
       )}
 
       <div className="min-h-0 flex-1 overflow-auto" onPointerMove={moveDrag}>
-        <div className="relative flex" style={{ minWidth: width + 220 }}>
+        <div className="relative flex" style={{ minWidth: width + 380 }}>
           {/* Row labels */}
-          <div className="sticky left-0 z-20 w-[200px] shrink-0 border-r border-line bg-surface md:w-[280px]">
+          <div className="sticky left-0 z-20 w-[220px] shrink-0 border-r border-line bg-surface md:w-[380px]">
             <div className="sticky top-0 z-10 h-10 border-b border-line bg-surface" />
             {rows.map((r) => (
               <div
@@ -285,13 +309,31 @@ export function Roadmap() {
                     style={{ background: streamColour(ws, r.item) }}
                   />
                 )}
+                {!r.objective && (
+                  <span
+                    aria-hidden
+                    className="h-5 w-1 shrink-0 rounded-full"
+                    style={{ background: areaOf(r.item)?.colour ?? streamColour(ws, r.item) }}
+                    title={areaOf(r.item)?.name}
+                  />
+                )}
                 <button
                   onClick={() => open(r.item.id)}
-                  className={`min-w-0 flex-1 truncate text-left hover:underline ${isClosed(r.item) ? 'text-muted line-through' : ''}`}
+                  className={`flex min-w-0 flex-1 items-center gap-1.5 text-left hover:underline ${isClosed(r.item) ? 'text-muted line-through' : ''}`}
                   title={r.item.title}
                 >
-                  {r.item.title}
+                  {planIdOf(r.item) && !r.objective && (
+                    <span className="shrink-0 font-mono text-[11px] font-semibold text-muted">
+                      {planIdOf(r.item)}
+                    </span>
+                  )}
+                  <span className="truncate">
+                    {planIdOf(r.item)
+                      ? r.item.title.replace(new RegExp('^(T-)?' + planIdOf(r.item) + '\\s+'), '')
+                      : r.item.title}
+                  </span>
                 </button>
+                {!r.objective && <StatusMark item={r.item} blockedBy={blockers.get(r.item.id)} />}
                 {!r.objective && <Person member={ws.members.find((m) => m.id === r.item.assignee_id)} />}
               </div>
             ))}
@@ -338,7 +380,7 @@ export function Roadmap() {
               const moved = change && b && (b.start !== s.start || b.end !== s.end);
               const closed = isClosed(r.item);
               const late = !closed && s.state === 'late';
-              const colour = streamColour(ws, r.item);
+              const colour = areaOf(r.item)?.colour ?? streamColour(ws, r.item);
               const h = r.objective ? shown.objectives[r.item.id] : undefined;
               const target = r.objective
                 ? change?.kind === 'target' && change.id === r.item.id
@@ -444,11 +486,11 @@ export function Roadmap() {
                         onClick={closed ? () => open(r.item.id) : undefined}
                         onKeyDown={(e) => e.key === 'Enter' && open(r.item.id)}
                         title={`${r.item.title}: ${shortDay(s.start)} – ${shortDay(s.end)}${late ? ' (late)' : ''}`}
-                        className={`absolute top-2 flex h-5 touch-none items-center overflow-hidden rounded-md px-2 text-[11px] font-medium whitespace-nowrap select-none ${closed ? 'cursor-pointer opacity-45' : 'cursor-grab active:cursor-grabbing'} ${late ? 'ring-2 ring-[var(--bad)]' : ''}`}
+                        className={`absolute top-2.5 flex h-5 touch-none items-center overflow-hidden rounded-md px-2 text-[11px] font-medium whitespace-nowrap select-none ${closed ? 'cursor-pointer opacity-45' : 'cursor-grab active:cursor-grabbing'} ${late ? 'ring-2 ring-[var(--bad)]' : r.item.status === 'waiting' ? 'ring-2 ring-[var(--warn)]' : ''}`}
                         style={{
                           left: xOf(s.start),
                           width: Math.max(px * 0.9, (num(s.end) - num(s.start) + 1) * px - 2),
-                          background: `color-mix(in srgb, ${colour} 42%, var(--surface))`,
+                          background: `color-mix(in srgb, ${colour} ${r.item.status === 'doing' ? 70 : 45}%, var(--surface))`,
                           color: 'var(--ink)',
                           boxShadow: `inset 3px 0 0 ${colour}`,
                         }}
@@ -472,5 +514,35 @@ export function Roadmap() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** A small, coloured word for where a task stands: being built, waiting on you, waiting for other work, or done. */
+function StatusMark({ item, blockedBy }: { item: Pick<ItemRow, 'status'>; blockedBy?: ItemRow[] }) {
+  const st = item.status;
+  const [label, cls, title] =
+    st === 'doing'
+      ? ['Building', 'bg-accent-soft text-accent', 'Being built now']
+      : st === 'waiting'
+        ? ['Needs you', 'bg-[color-mix(in_srgb,var(--warn)_22%,transparent)] text-ink', 'Waiting on you']
+        : st === 'done'
+          ? ['Done', 'bg-[color-mix(in_srgb,var(--good)_16%,transparent)] text-good', 'Finished']
+          : blockedBy?.length
+            ? [
+                'Blocked',
+                'bg-[color-mix(in_srgb,var(--bad)_12%,transparent)] text-bad',
+                'Waits for ' + blockedBy.map((b) => (b.fields ? (planIdOf(b) ?? b.title) : '')).join(', '),
+              ]
+            : st === 'dropped'
+              ? ['', '', '']
+              : ['Ready', 'bg-tint text-ink2', 'Nothing it waits for is open'];
+  if (!label) return null;
+  return (
+    <span
+      title={title}
+      className={`inline-flex h-5 shrink-0 items-center rounded-sm px-1.5 text-[11px] font-medium ${cls}`}
+    >
+      {label}
+    </span>
   );
 }
