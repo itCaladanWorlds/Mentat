@@ -207,7 +207,7 @@ function Body() {
             <button
               onClick={() => void send()}
               disabled={busy || !text.trim()}
-              className="h-9 rounded-md bg-accent px-4 text-sm font-medium text-accent-ink disabled:opacity-50"
+              className="btn"
             >
               {busy ? 'Thinking…' : 'Send'}
             </button>
@@ -276,7 +276,7 @@ function Body() {
             {done ? (
               <div className="flex flex-wrap items-center gap-2 rounded-lg border border-line bg-raised p-3 text-sm">
                 <span>{done}</span>
-                <button onClick={hide} className="ml-auto h-8 rounded-md px-3 text-sm hover:bg-tint">
+                <button onClick={hide} className="btn btn-ghost btn-sm ml-auto">
                   Close
                 </button>
               </div>

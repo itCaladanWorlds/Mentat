@@ -150,7 +150,7 @@ export function QuickAdd({
         className="h-10 rounded-md border border-line-strong bg-surface px-3 text-md shadow-1"
       />
       <div className="flex items-center gap-2">
-        <button type="submit" className="h-8 rounded-md bg-accent px-3 text-sm font-medium text-accent-ink">
+        <button type="submit" className="btn btn-sm">
           Add
         </button>
         <span className="text-xs text-muted">Enter adds, Esc closes</span>

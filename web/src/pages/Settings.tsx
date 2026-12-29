@@ -212,7 +212,7 @@ export function Settings() {
                           aria-checked={mode === m}
                           disabled={!founder}
                           onClick={() => setMode(p.cls, m)}
-                          className={`h-7 rounded-[7px] px-3 text-xs transition-colors duration-150 disabled:cursor-not-allowed ${mode === m ? 'bg-accent-soft font-medium text-ink' : 'text-muted hover:text-ink'}`}
+                          className={`seg disabled:cursor-not-allowed ${mode === m ? 'seg-on' : ''}`}
                         >
                           {m === 'ask' ? 'Ask me' : 'Just do it'}
                         </button>
@@ -265,7 +265,7 @@ export function Settings() {
               <div>
                 <button
                   onClick={() => resetDemo(qc)}
-                  className="h-8 rounded-md border border-line-strong px-3 text-sm hover:bg-tint"
+                  className="btn btn-quiet btn-sm"
                 >
                   Undo all my edits
                 </button>

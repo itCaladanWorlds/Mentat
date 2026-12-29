@@ -81,7 +81,7 @@ export function SignIn() {
             />
           </label>
           <Primary busy={busy}>Sign in</Primary>
-          <button type="button" className="text-sm text-muted underline" onClick={() => setStep('email')}>
+          <button type="button" className="text-sm text-muted underline-offset-2 hover:text-ink hover:underline" onClick={() => setStep('email')}>
             Use a different email
           </button>
         </form>
@@ -122,7 +122,7 @@ export function SessionNotice({
         <p className="mt-2 text-sm text-muted">
           {state.email} has no invitation to Mentat. Ask a founder to invite you.
         </p>
-        <button className="mt-4 text-sm underline" onClick={() => void signOut()}>
+        <button className="mt-4 text-sm text-accent underline-offset-2 hover:underline" onClick={() => void signOut()}>
           Sign out
         </button>
       </Centered>
@@ -131,7 +131,7 @@ export function SessionNotice({
     <Centered>
       <h1 className="text-xl font-semibold">Something went wrong</h1>
       <p className="mt-2 text-sm text-muted">{state.message}</p>
-      <button className="mt-4 text-sm underline" onClick={() => location.reload()}>
+      <button className="mt-4 text-sm text-accent underline-offset-2 hover:underline" onClick={() => location.reload()}>
         Try again
       </button>
     </Centered>
@@ -156,7 +156,7 @@ function Primary({ busy, children }: { busy: boolean; children: React.ReactNode 
     <button
       type="submit"
       disabled={busy}
-      className="h-10 rounded-md bg-accent px-4 text-sm font-semibold text-accent-ink transition-opacity duration-150 disabled:opacity-60"
+      className="btn"
     >
       {busy ? 'One moment…' : children}
     </button>

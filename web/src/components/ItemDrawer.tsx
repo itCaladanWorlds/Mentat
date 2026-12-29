@@ -212,7 +212,7 @@ function Body({ item, ws }: { item: ItemRow; ws: Workspace }) {
             <button
               key={t}
               onClick={() => ask({ focusKey: item.key, text: t })}
-              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-line px-2.5 text-xs text-ink2 transition-colors duration-150 hover:border-accent hover:bg-accent-soft hover:text-ink"
+              className="btn btn-quiet btn-sm"
             >
               <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden className="text-accent">
                 <path
@@ -235,7 +235,7 @@ function Body({ item, ws }: { item: ItemRow; ws: Workspace }) {
           ))}
           <button
             onClick={() => ask({ focusKey: item.key })}
-            className="inline-flex h-8 items-center rounded-md px-2.5 text-xs text-muted hover:bg-tint hover:text-ink"
+            className="btn btn-ghost btn-sm"
           >
             Ask about this…
           </button>

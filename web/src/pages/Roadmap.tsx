@@ -464,14 +464,14 @@ export function Roadmap() {
           <span className="ml-auto flex gap-2">
             <button
               onClick={() => open(focusItem.id)}
-              className="h-7 rounded-md px-2.5 text-sm text-accent hover:bg-tint"
+              className="btn btn-ghost btn-sm text-accent"
             >
               Open
             </button>
             {pinned && (
               <button
                 onClick={() => setPinned(null)}
-                className="h-7 rounded-md px-2.5 text-sm text-muted hover:bg-tint"
+                className="btn btn-ghost btn-sm"
               >
                 Clear
               </button>
@@ -509,13 +509,13 @@ export function Roadmap() {
             <span className="ml-auto flex gap-2">
               <button
                 onClick={() => void confirm()}
-                className="h-8 rounded-md bg-accent px-3 text-sm font-medium text-accent-ink"
+                className="btn btn-sm"
               >
                 Keep this
               </button>
               <button
                 onClick={() => setPending(null)}
-                className="h-8 rounded-md px-3 text-sm text-muted hover:bg-tint"
+                className="btn btn-ghost btn-sm"
               >
                 Put it back
               </button>

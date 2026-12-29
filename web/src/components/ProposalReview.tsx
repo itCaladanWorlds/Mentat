@@ -263,7 +263,7 @@ export function ProposalReview({
           <button
             disabled={busy || picked === 0}
             onClick={() => void accept()}
-            className="h-9 rounded-md bg-accent px-4 text-sm font-medium text-accent-ink disabled:opacity-50"
+            className="btn"
           >
             {busy
               ? 'Adding…'
@@ -273,7 +273,7 @@ export function ProposalReview({
           </button>
           <button
             onClick={() => onDone?.('rejected', [])}
-            className="h-9 rounded-md px-3 text-sm text-muted hover:bg-tint hover:text-ink"
+            className="btn btn-ghost"
           >
             Not now
           </button>

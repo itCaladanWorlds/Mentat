@@ -87,3 +87,16 @@ Semantic elements, labelled inputs, visible focus, full keyboard access includin
 ## Checking a visual change
 
 Open it in the browser pane with seeded data; screenshot at about 375, 768 and 1440 wide, light and dark; read the console; click through the changed flow. Compare with the control room side by side: they should look related.
+
+## Buttons (29 Dec 2026, shared with Irulan)
+
+One rule for every page; the classes are in `web/src/styles/app.css` and Irulan's `style.css` carries the same values.
+
+- **Main** (`btn`): solid accent, 600, 13 px, radius 10. One per card. Hover: a 3 px soft ring. Pressed: scale 0.97.
+- **Quiet** (`btn btn-quiet`): surface with a thin border. Hover: accent outline, accent text, light accent fill.
+- **Text** (`btn btn-ghost`): no border, muted, 500. Hover: tint fill. For small things such as Close and Cancel.
+- **Sizes**: regular 36 px, small (`btn-sm`) 32 px; on a touch screen 44 and 40.
+- **Either/or** (`seg`, chosen `seg-on`): 28 px (34 on touch), radius 7 inside a 10 px frame; the chosen one is light accent with accent text.
+- **Links**: underline on hover only. Red only for what deletes.
+
+Write no button by hand: use these classes, and add a utility beside them only for placement (`ml-auto`, `w-full`).
